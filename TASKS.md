@@ -6,7 +6,10 @@ the PR merges and the deploy is verified live. One task per person at a time
 on shared files (`js/chiptune.js`, `js/main.js`, `js/games.js`, `AGENTS.md`).
 
 ## In progress
-- Back button fix (Bob, 2026-12-01): Danny — "too small, looks like just a triangle, needs to look like a back button, all games." Replacing the bare ◀ glyph with a wide pill: big cyan arrow + BACK label, still 84 tall. Touches css/style.css + the back link in all 29 games/*/index.html.
+(none)
+
+## Done
+- Back button fix (Bob, 2026-12-01, verified live): Danny — "too small, looks like just a triangle, needs to look like a back button, all games." Bare ◀ glyph replaced with a wide pill: big cyan arrow + BACK label, still 84 tall. css/style.css + back link in all 29 games/*/index.html. Browser check on Blitz confirmed: ~175px wide pill, arrow + BACK legible, no overlap, tap goes to games list. Awaiting Danny's phone verdict (fresh-tab drill).
 
 ## Up next
 - (add tasks here)
