@@ -493,18 +493,27 @@ footer .free {
   cursor: pointer;
 }
 
-/* Back-to-games link: big, chunky, impossible to miss.
-   Exactly 84x84 — games lay out their HUDs clear of this box. */
+/* Back-to-games button: a wide pill with a big arrow + BACK label, so it
+   reads as a back button, not a lone triangle. Still exactly 84 tall —
+   games lay out their HUDs clear of this top strip. */
 .game-ui a {
-  font-size: 26px;
-  width: 84px;
+  font-size: 20px;
+  letter-spacing: 2px;
+  width: auto;
   height: 84px;
   min-width: 84px;
   min-height: 84px;
-  padding: 0;
+  padding: 0 26px 0 22px;
+  gap: 14px;
   border-width: 3px;
   background: rgba(10, 10, 19, 0.88);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.game-ui a .bk-arrow {
+  font-size: 34px;
+  color: var(--cyan);
+  line-height: 1;
 }
 
 .game-ui a:hover, .game-ui button:hover { border-color: var(--cyan); }

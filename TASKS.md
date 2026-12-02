@@ -6,7 +6,7 @@ the PR merges and the deploy is verified live. One task per person at a time
 on shared files (`js/chiptune.js`, `js/main.js`, `js/games.js`, `AGENTS.md`).
 
 ## In progress
-(none)
+- Back button fix (Bob, 2026-12-01): Danny — "too small, looks like just a triangle, needs to look like a back button, all games." Replacing the bare ◀ glyph with a wide pill: big cyan arrow + BACK label, still 84 tall. Touches css/style.css + the back link in all 29 games/*/index.html.
 
 ## Up next
 - (add tasks here)
