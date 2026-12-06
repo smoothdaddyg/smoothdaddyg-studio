@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Outpost — SmoothDaddyG</title>
+  <meta name="description" content="Tap glowing shields to catch falling stars and light your outpost through three cosmic waves.">
+  <link rel="canonical" href="https://smoothdaddyg.com/games/neon-outpost/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Neon Outpost — SmoothDaddyG">
+  <meta property="og:description" content="Catch falling stars and light your outpost through three cosmic waves.">
+  <meta property="og:url" content="https://smoothdaddyg.com/games/neon-outpost/">
+  <meta property="og:image" content="https://smoothdaddyg.com/games/neon-outpost/cover.webp">
+  <link rel="stylesheet" href="../../css/style.css?v=202612052135">
+  <link rel="stylesheet" href="game.css?v=202612052135">
+</head>
+<body class="outpost">
+  <header class="game-ui">
+    <a href="../../games.html" aria-label="Back to games"><span class="bk-arrow" aria-hidden="true">◀</span>BACK</a>
+    <button id="mute" aria-label="Mute sound" aria-pressed="false">♪</button>
+  </header>
+  <main class="cabinet" aria-label="Neon Outpost">
+    <div class="hud">
+      <h1>NEON OUTPOST</h1>
+      <div class="wave" aria-live="polite"><small>LEVEL</small> <span id="level">1</span><span class="of"> / 3</span></div>
+    </div>
+    <div class="screen" id="screen" data-theme="1">
+      <svg id="sky" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="skyFade" x2="0%" y2="100%"><stop stop-color="#090c27"/><stop offset="1" stop-color="#191135"/></linearGradient>
+          <linearGradient id="sunset" x2="0%" y2="100%"><stop stop-color="#fff2a7"/><stop offset="1" stop-color="#f45b87"/></linearGradient>
+          <pattern id="grid" width="36" height="15" patternUnits="userSpaceOnUse"><path d="M36 0H0V15" fill="none" stroke="#b67cfa" opacity=".20"/></pattern>
+          <symbol id="station" viewBox="0 0 100 53">
+            <path d="M0 53V40h8V25h16V13h18V5h16v8h18v12h16v15h8v13Z" fill="#172047" stroke="currentColor" stroke-width="3"/>
+            <path d="M10 40h80M24 25h52M42 13h16" stroke="currentColor" stroke-width="2" opacity=".6"/>
+            <path d="M34 35h9v6h-9zm23 0h9v6h-9zM46 21h8v7h-8z" fill="currentColor"/>
+          </symbol>
+        </defs>
+        <rect width="600" height="320" fill="url(#skyFade)"/>
+        <circle class="planet" cx="300" cy="192" r="67" fill="url(#sunset)" opacity=".42"/>
+        <path d="M0 255l62-44 66 41 60-30 60 41 67-35 78 26 73-40 83 41 51-26v91H0Z" fill="#141638"/>
+        <path d="M0 272h600v48H0Z" fill="#11112c"/>
+        <rect y="280" width="600" height="40" fill="url(#grid)"/>
+        <g id="stars"></g>
+        <g opacity=".3" stroke="#96a2d8" stroke-dasharray="4 8"><path d="M200 12v253M400 12v253"/></g>
+        <g id="signals"></g>
+        <use href="#station" x="51" y="266" width="98" height="52" style="color:#67efe4"/>
+        <use href="#station" x="251" y="266" width="98" height="52" style="color:#fbc770"/>
+        <use href="#station" x="451" y="266" width="98" height="52" style="color:#f4a5fb"/>
+        <g id="drops"></g><g id="effects"></g>
+      </svg>
+      <div id="overlay"><div class="badge" id="badge" aria-hidden="true">✦</div><button id="action" aria-label="Play game">▶</button></div>
+    </div>
+    <div id="progress" role="progressbar" aria-label="Stars caught this level" aria-valuemin="0" aria-valuenow="0" aria-valuemax="4"></div>
+    <div class="deck" id="deck" inert aria-label="Shield controls">
+      <div class="bank" role="group" aria-label="Left hand controls">
+        <button data-lane="0" aria-label="Left shield"></button><button data-lane="1" aria-label="Center shield"></button><button data-lane="2" aria-label="Right shield"></button>
+      </div>
+      <div class="bank" role="group" aria-label="Right hand controls">
+        <button data-lane="0" aria-label="Left shield"></button><button data-lane="1" aria-label="Center shield"></button><button data-lane="2" aria-label="Right shield"></button>
+      </div>
+    </div>
+  </main>
+  <script src="../../js/chiptune.js?v=202612052135" defer></script>
+  <script src="../../js/plays.js?v=202612052135" defer></script>
+  <script src="game.js?v=202612052135" defer></script>
+</body>
