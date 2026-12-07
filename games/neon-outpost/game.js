@@ -17,11 +17,12 @@
     lead: [392,0,0,494,0,587,0,0,523,0,0,392,0,0,294,0,349,0,0,440,0,523,0,0,494,0,0,440,0,0,330,0],
     harmony: [294,0,0,0,0,392,0,0,330,0,0,0,0,0,196,0,262,0,0,0,0,349,0,0,330,0,0,0,0,0,247,0],
     bass: [98,0,0,0,0,98,0,0,147,0,0,0,98,0,0,0,87,0,0,0,0,87,0,0,131,0,0,0,110,0,0,0],
-    bassVol: .12, leadVol: .025, harmonyVol: .014, kickVol: .07, snareVol: .021, hatVol: .009,
+    bassVol: .2, leadVol: .055, harmonyVol: .025, kickVol: .07, snareVol: .021, hatVol: .009,
     kicks: [0,7,8,16,23,24], snares: [4,12,20,28]
   });
   let mode = "start", stage = 0, caught = 0, order = 0, delay = 0, previous = null;
   let drops = [], effects = [], assisted = 0;
+  let victory = null;
   const activeUntil = [0, 0, 0];
 
   function node(tag, attributes, root) {
@@ -46,9 +47,49 @@
     $("action").setAttribute("aria-label", next === "win" ? "Play again" : next === "next" ? "Start next level" : "Play game");
     if (next !== "start") $("action").focus({ preventScroll: true });
     for (const button of controls) button.classList.remove("hit", "hint");
-    if (next === "win") music?.stop();
+    if (next === "win") {
+      music?.stop();
+      celebrate();
+    }
+  }
+  function celebrate() {
+    const root = $("victory");
+    const sparks = [];
+    for (const [x, y, color] of [[115, 100, colors[0]], [300, 65, colors[1]], [485, 100, colors[2]]]) {
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * 2 * Math.PI;
+        const speed = 80 + (i % 3) * 26;
+        const spark = node("circle", { r: i % 3 === 0 ? 4 : 2.5, fill: color }, root);
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed;
+        spark.setAttribute("cx", x + vx * .35);
+        spark.setAttribute("cy", y + vy * .35);
+        sparks.push({ spark, x, y, vx, vy });
+      }
+    }
+    victory = reduced ? null : { root, sparks, elapsed: 0 };
+    if (victory) advanceVictory(0);
+    audio?.arp([392, 494, 587, 784, 988, 1175, 1568], .105, "square", .11);
+  }
+  function advanceVictory(dt) {
+    const { root, sparks } = victory;
+    const t = victory.elapsed += dt;
+    if (t >= 1.1) {
+      root.replaceChildren();
+      root.removeAttribute("opacity");
+      victory = null;
+      return;
+    }
+    root.setAttribute("opacity", Math.min(1, (1.1 - t) * 2));
+    for (const { spark, x, y, vx, vy } of sparks) {
+      spark.setAttribute("cx", x + vx * t);
+      spark.setAttribute("cy", y + vy * t + 52 * t * t);
+    }
   }
   function resetField() {
+    victory = null;
+    $("victory").replaceChildren();
+    $("victory").removeAttribute("opacity");
     drops = []; effects = []; activeUntil.fill(0);
     $("drops").replaceChildren();
     $("effects").replaceChildren();
@@ -147,14 +188,19 @@
     refreshControls(now);
     if (caught < stages[stage].goal) return;
     for (const drop of drops.slice()) retire(drop);
-    audio?.arp([523, 659, 784, 1047], .085, "square", .065);
-    if (stage === stages.length - 1) showOverlay("win");
-    else { stage++; showOverlay("next"); }
+    if (stage === stages.length - 1) {
+      showOverlay("win");
+    } else {
+      audio?.arp([523, 659, 784, 1047], .085, "square", .065);
+      stage++;
+      showOverlay("next");
+    }
   }
   function frame(now) {
     const dt = previous === null ? 0 : Math.min((now - previous) / 1000, .05);
     previous = now;
     music?.tick(dt);
+    if (victory) advanceVictory(dt);
     if (mode === "play") {
       delay -= dt;
       if (delay <= 0) spawn();
@@ -183,12 +229,6 @@
     requestAnimationFrame(frame);
   }
   $("action").addEventListener("click", begin);
-  $("mute").addEventListener("click", () => {
-    const muted = audio?.toggleMute() ?? false;
-    $("mute").setAttribute("aria-pressed", String(muted));
-    $("mute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
-    $("mute").textContent = muted ? "♪×" : "♪";
-  });
   controls.forEach((button) => button.addEventListener("click", () => shield(Number(button.dataset.lane))));
   document.addEventListener("keydown", (e) => {
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;

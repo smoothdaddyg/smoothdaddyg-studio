@@ -16,6 +16,8 @@ body.outpost {
 #sky { display: block; width: 100%; height: 100%; }
 #overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; background: #0b0d27b8; }
 #overlay[hidden] { display: none; }
+#victory { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#overlay .badge, #overlay #action { position: relative; }
 .badge { color: #fbc770; font: 900 clamp(29px, 9vmin, 68px)/1 ui-monospace,monospace; letter-spacing: .1em; text-shadow: 0 0 18px #fbc77099; }
 #action { min-width: 80px; min-height: 56px; border: 2px solid #cafffc; border-radius: 12px; background: #67efe4; box-shadow: 0 4px 0 #207a81; color: #091326; font: 900 31px/1 system-ui; cursor: pointer; }
 #progress { min-height: 14px; display: flex; justify-content: center; gap: 7px; align-items: center; }
@@ -41,5 +43,5 @@ body.outpost {
 .bank button[data-lane="2"]::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
 @media (min-width: 700px) and (min-height: 600px) {
   .bank button { height: 88px; }
-  #action, .outpost .game-ui a, .outpost .game-ui button { min-width: 88px; min-height: 88px; }
+  #action, .outpost .game-ui a { min-width: 88px; min-height: 88px; }
 }

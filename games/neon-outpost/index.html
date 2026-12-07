@@ -11,13 +11,12 @@
   <meta property="og:description" content="Catch falling stars and light your outpost through three cosmic waves.">
   <meta property="og:url" content="https://smoothdaddyg.com/games/neon-outpost/">
   <meta property="og:image" content="https://smoothdaddyg.com/games/neon-outpost/cover.webp">
-  <link rel="stylesheet" href="../../css/style.css?v=202612052135">
-  <link rel="stylesheet" href="game.css?v=202612052135">
+  <link rel="stylesheet" href="../../css/style.css?v=202612062000">
+  <link rel="stylesheet" href="game.css?v=202612062000">
 </head>
 <body class="outpost">
   <header class="game-ui">
     <a href="../../games.html" aria-label="Back to games"><span class="bk-arrow" aria-hidden="true">◀</span>BACK</a>
-    <button id="mute" aria-label="Mute sound" aria-pressed="false">♪</button>
   </header>
   <main class="cabinet" aria-label="Neon Outpost">
     <div class="hud">
@@ -49,7 +48,11 @@
         <use href="#station" x="451" y="266" width="98" height="52" style="color:#f4a5fb"/>
         <g id="drops"></g><g id="effects"></g>
       </svg>
-      <div id="overlay"><div class="badge" id="badge" aria-hidden="true">✦</div><button id="action" aria-label="Play game">▶</button></div>
+      <div id="overlay">
+        <svg id="victory" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="badge" id="badge" aria-hidden="true">✦</div>
+        <button id="action" aria-label="Play game">▶</button>
+      </div>
     </div>
     <div id="progress" role="progressbar" aria-label="Stars caught this level" aria-valuemin="0" aria-valuenow="0" aria-valuemax="4"></div>
     <div class="deck" id="deck" inert aria-label="Shield controls">
@@ -61,8 +64,8 @@
       </div>
     </div>
   </main>
-  <script src="../../js/chiptune.js?v=202612052135" defer></script>
-  <script src="../../js/plays.js?v=202612052135" defer></script>
-  <script src="game.js?v=202612052135" defer></script>
+  <script src="../../js/chiptune.js?v=202612062000" defer></script>
+  <script src="../../js/plays.js?v=202612062000" defer></script>
+  <script src="game.js?v=202612062000" defer></script>
 </body>
 </html>
