@@ -11,8 +11,8 @@
   <meta property="og:description" content="Protect your outpost from falling comets through three cosmic waves.">
   <meta property="og:url" content="https://smoothdaddyg.com/games/neon-outpost/">
   <meta property="og:image" content="https://smoothdaddyg.com/games/neon-outpost/cover.webp">
-  <link rel="stylesheet" href="../../css/style.css?v=202612111131">
-  <link rel="stylesheet" href="game.css?v=202612111131">
+  <link rel="stylesheet" href="../../css/style.css?v=202612121140">
+  <link rel="stylesheet" href="game.css?v=202612121140">
 </head>
 <body class="outpost">
   <header class="game-ui">
@@ -23,7 +23,7 @@
       <h1>NEON OUTPOST</h1>
       <div class="wave" aria-live="polite"><small>LEVEL</small> <span id="level">1</span><span class="of"> / 3</span></div>
     </div>
-    <div class="screen" id="screen" data-theme="1">
+    <div class="screen" id="screen" data-theme="1" tabindex="0" aria-label="Playfield. Tap where you want a burst. Keyboard: press Space or Enter.">
       <svg id="sky" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="skyFade" x2="0%" y2="100%"><stop stop-color="#090c27"/><stop offset="1" stop-color="#191135"/></linearGradient>
@@ -56,20 +56,24 @@
             <path d="M23 46h6m16 0h6" stroke="#fbc770" stroke-width="3" stroke-linecap="round"/>
           </symbol>
         </defs>
+        <svg id="scenery" width="100%" height="100%" viewBox="0 0 600 320" preserveAspectRatio="none">
         <rect width="600" height="320" fill="url(#skyFade)"/>
-        <circle class="planet" cx="300" cy="192" r="67" fill="url(#sunset)" opacity=".42"/>
+        <ellipse class="planet" cx="300" cy="192" rx="67" ry="67" fill="url(#sunset)" opacity=".42"/>
         <path d="M0 255l62-44 66 41 60-30 60 41 67-35 78 26 73-40 83 41 51-26v91H0Z" fill="#141638"/>
         <path d="M0 272h600v48H0Z" fill="#11112c"/>
         <rect y="280" width="600" height="40" fill="url(#grid)"/>
         <g id="stars"></g>
+        </svg>
         <g id="ground">
-          <g transform="translate(76 277)"><ellipse rx="55" ry="28" class="ward"/><use href="#pup" x="-43" y="-29" width="86" height="60"/></g>
-          <g transform="translate(225 277)"><ellipse rx="55" ry="28" class="ward"/><use href="#flowers" x="-42" y="-30" width="84" height="60"/></g>
-          <g transform="translate(375 277)"><ellipse rx="55" ry="28" class="ward"/><use href="#car" x="-42" y="-23" width="84" height="54"/></g>
-          <g transform="translate(524 277)"><ellipse rx="55" ry="28" class="ward"/><use href="#plane" x="-44" y="-25" width="88" height="56"/></g>
+          <g data-prop="puppy"><use href="#pup" x="-32" y="-30" width="64" height="51"/></g>
+          <g data-prop="flowers"><use href="#flowers" x="-32" y="-29" width="64" height="51"/></g>
+          <g data-prop="car"><use href="#car" x="-34" y="-23" width="68" height="54"/></g>
+          <g data-prop="plane"><use href="#plane" x="-35" y="-32" width="70" height="56"/></g>
         </g>
-        <path d="M281 318l8-13h22l8 13Z" fill="#243858" stroke="#88fbf0" stroke-width="2"/>
-        <path d="M294 310h12" stroke="#ccfff4" stroke-width="3" stroke-linecap="round"/>
+        <g id="beacon">
+          <path d="M-19 12l8-13h22l8 13Z" fill="#243858" stroke="#88fbf0" stroke-width="2"/>
+          <path d="M-6 4H6" stroke="#ccfff4" stroke-width="3" stroke-linecap="round"/>
+        </g>
         <circle id="tutorial" r="18" fill="#a4fff2" fill-opacity=".11" stroke="#a4fff2" stroke-width="3" stroke-dasharray="4 5" visibility="hidden"/>
         <g id="drops"></g><g id="effects"></g>
       </svg>
@@ -80,17 +84,9 @@
       </div>
     </div>
     <div id="progress" role="progressbar" aria-label="Comets stopped this level" aria-valuemin="0" aria-valuenow="0" aria-valuemax="4"></div>
-    <div class="deck" id="deck" inert aria-label="Light burst controls">
-      <div class="bank" role="group" aria-label="Left hand controls">
-        <button data-lane="0" aria-label="Left light burst"></button><button data-lane="1" aria-label="Center light burst"></button><button data-lane="2" aria-label="Right light burst"></button>
-      </div>
-      <div class="bank" role="group" aria-label="Right hand controls">
-        <button data-lane="0" aria-label="Left light burst"></button><button data-lane="1" aria-label="Center light burst"></button><button data-lane="2" aria-label="Right light burst"></button>
-      </div>
-    </div>
   </main>
-  <script src="../../js/chiptune.js?v=202612111131" defer></script>
-  <script src="../../js/plays.js?v=202612111131" defer></script>
-  <script src="game.js?v=202612111131" defer></script>
+  <script src="../../js/chiptune.js?v=202612121140" defer></script>
+  <script src="../../js/plays.js?v=202612121140" defer></script>
+  <script src="game.js?v=202612121140" defer></script>
 </body>
 </html>
