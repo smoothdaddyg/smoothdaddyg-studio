@@ -3,13 +3,15 @@
   const $ = (id) => document.getElementById(id);
   const colors = ["#67efe4", "#fbc770", "#f4a5fb"];
   const stages = [
-    { goal: 4, seconds: 5.2, gap: 1.15, max: 1, pattern: [1, 0, 2, 1], symbol: "✦" },
-    { goal: 6, seconds: 4.8, gap: .9, max: 2, pattern: [0, 2, 1, 2, 0, 1], symbol: "✦✦" },
-    { goal: 8, seconds: 4.4, gap: .72, max: 3, pattern: [2, 0, 1, 0, 2, 1], symbol: "✦✦✦" }
+    { goal: 4, speed: 54, gap: 1.1, max: 1, pattern: [1, 3, 0, 2], symbol: "✦" },
+    { goal: 6, speed: 65, gap: .84, max: 2, pattern: [0, 2, 1, 3], symbol: "✦✦" },
+    { goal: 8, speed: 75, gap: .58, max: 4, pattern: [0, 3, 1, 2], symbol: "✦✦✦" }
   ];
   const svgNS = "http://www.w3.org/2000/svg";
-  const xFor = (lane) => 100 + 200 * lane;
+  const lanes = [76, 225, 375, 524];
   const controls = [...$("deck").querySelectorAll("button")];
+  const wards = [...$("ground").querySelectorAll(".ward")];
+  const hint = $("tutorial");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const audio = typeof makeAudio === "function" ? makeAudio() : null;
   const music = audio?.makeMusic({
@@ -21,9 +23,9 @@
     kicks: [0,7,8,16,23,24], snares: [4,12,20,28]
   });
   let mode = "start", stage = 0, caught = 0, order = 0, delay = 0, previous = null;
-  let drops = [], effects = [], assisted = 0;
-  let victory = null;
-  const activeUntil = [0, 0, 0];
+  let drops = [], effects = [], shots = [], rings = [], misses = 0;
+  let victory = null, lastTap = -Infinity;
+  const activeUntil = [0, 0, 0], wardUntil = [0, 0, 0, 0];
 
   function node(tag, attributes, root) {
     const el = document.createElementNS(svgNS, tag);
@@ -90,7 +92,9 @@
     victory = null;
     $("victory").replaceChildren();
     $("victory").removeAttribute("opacity");
-    drops = []; effects = []; activeUntil.fill(0);
+    drops = []; effects = []; shots = []; rings = []; activeUntil.fill(0); wardUntil.fill(0);
+    wards.forEach((ward) => ward.classList.remove("glow"));
+    hint.setAttribute("visibility", "hidden");
     $("drops").replaceChildren();
     $("effects").replaceChildren();
   }
@@ -107,14 +111,15 @@
   }
   function begin(event) {
     if (mode === "play") return;
-    if (mode === "win") {
+    if (mode === "next") stage++;
+    if (mode === "start" || mode === "win") {
       stage = 0;
       window.SDGplays?.played("neon-outpost");
     }
     audio?.unlock();
     music?.start();
     resetField();
-    caught = 0; order = 0; assisted = 0;
+    caught = 0; order = 0; misses = 0; lastTap = -Infinity;
     $("level").textContent = stage + 1;
     $("screen").dataset.theme = stage + 1;
     pips();
@@ -123,77 +128,77 @@
     $("deck").inert = false;
     if (event.detail === 0) controls[1].focus({ preventScroll: true });
     spawn();
-    refreshControls(performance.now());
   }
   function spawn() {
     const setup = stages[stage];
     if (drops.length >= setup.max) return;
     let lane;
-    for (let i = 0; i < setup.pattern.length; i++) {
-      const candidate = setup.pattern[order++ % setup.pattern.length];
+    for (let i = 0; i < lanes.length; i++) {
+      const candidate = setup.pattern[order++ % lanes.length];
       if (!drops.some((d) => d.lane === candidate)) { lane = candidate; break; }
     }
     if (lane === undefined) return;
-    const color = colors[lane];
-    const element = node("g", {}, $("drops"));
-    node("path", { d: "M-3 -4l3 -26 3 26Z", fill: color, opacity: ".55" }, element);
-    node(stage === 0 ? "circle" : "path", stage === 0
-      ? { r: 10, fill: color, stroke: "#fff", "stroke-width": 2 }
-      : { d: stage === 1 ? "M0-12 10 0 0 12-10 0Z" : "M0-13 5-5 13 0 5 5 0 13-5 5-13 0-5-5Z", fill: color, stroke: "#fff", "stroke-width": 2 }, element);
-    const signal = node("path", { d: "M-14-3 0-9 14-3 14 7 0 15-14 7Z", fill: "none", stroke: color, "stroke-width": 3, transform: "translate(" + xFor(lane) + " 253)" }, $("signals"));
-    const drop = { lane, age: 0, y: 25, element, signal };
-    element.setAttribute("transform", "translate(" + xFor(lane) + " 25)");
-    drops.push(drop);
+    const element = node("g", { class: "comet" }, $("drops"));
+    const color = ["#ffb77c", "#ff83da", "#ffe298"][stage];
+    node("path", { d: "M-9 -2-5-20 1-39 6-20 10-3Z", fill: color, opacity: ".49" }, element);
+    node("path", { d: stage === 0 ? "M0-13 10-7 12 4 4 12-8 9-12-2-7-10Z" :
+      "M0-14 6-8 13-6 10 3 8 11-2 13-11 8-14-2-7-8Z",
+      fill: color, stroke: "#fff5cf", "stroke-width": 2 }, element);
+    node("circle", { cx: -3, cy: -2, r: 3.5, fill: "#a94965", opacity: .68 }, element);
+    const x = lanes[lane], y = 22;
+    element.setAttribute("transform", "translate(" + x + " " + y + ")");
+    drops.push({ lane, x, y, element, age: 0 });
     delay = setup.gap;
   }
   function retire(drop) {
-    drop.element.remove(); drop.signal.remove();
-    drops = drops.filter((d) => d !== drop);
+    drop.element.remove(); drops = drops.filter((d) => d !== drop);
   }
-  function pulseEffect(lane, y, success) {
-    const x = xFor(lane), color = colors[lane];
-    const group = node("g", {}, $("effects"));
-    node("path", { d: "M" + x + " 272V" + y, stroke: color, "stroke-width": success ? 4 : 2, opacity: .6 }, group);
-    const ring = node("circle", { cx: x, cy: y, r: 18, fill: color, "fill-opacity": .16, stroke: color, "stroke-width": 3 }, group);
-    effects.push({ group, ring, t: 0, success });
+  function ringAt(x, y, color, max, life, root = $("effects")) {
+    const el = node("circle", { cx: x, cy: y, r: 9, fill: color, "fill-opacity": .13,
+      stroke: color, "stroke-width": 3, "pointer-events": "none" }, root);
+    return { el, x, y, age: 0, max, life, radius: 9 };
   }
-  function refreshControls(now) {
-    for (const button of controls) {
-      const lane = Number(button.dataset.lane);
-      button.classList.toggle("hint", drops.some((d) => d.lane === lane));
-      button.classList.toggle("hit", now < activeUntil[lane]);
-    }
+  function grow(fx, dt) {
+    fx.age += dt;
+    if (fx.age >= fx.life) { fx.el.remove(); return false; }
+    fx.radius = 9 + (fx.max - 9) * Math.min(1, fx.age / .23);
+    fx.el.setAttribute("r", reduced ? fx.max : fx.radius);
+    fx.el.setAttribute("opacity", Math.min(1, (fx.life - fx.age) / .23));
+    return true;
   }
-  function shield(lane) {
-    if (mode !== "play") return;
+  function fire(x, y) {
     const now = performance.now();
-    activeUntil[lane] = now + 140;
-    let match = drops.find((d) => d.lane === lane);
-    // After a few misses, gently assist with the visible star closest to the chosen shield.
-    if (!match && assisted >= 2 && drops.length) {
-      match = drops.slice().sort((a, b) => Math.abs(a.lane - lane) - Math.abs(b.lane - lane))[0];
-    }
-    if (!match) {
-      pulseEffect(lane, 219, false);
-      audio?.tone(160, .08, { type: "triangle", vol: .06 });
-      refreshControls(now);
-      return;
-    }
-    assisted = Math.max(0, assisted - 1);
-    pulseEffect(match.lane, match.y, true);
-    retire(match);
-    audio?.tone([523, 659, 784][match.lane], .17, { type: "square", vol: .07 });
-    caught++;
-    pips();
-    refreshControls(now);
-    if (caught < stages[stage].goal) return;
+    if (mode !== "play" || now - lastTap < 85 || shots.length > 10) return;
+    lastTap = now;
+    x = Math.max(17, Math.min(583, x));
+    y = Math.max(22, Math.min(244, y));
+    const trail = node("line", { x1: 300, y1: 306, x2: 300, y2: 306,
+      stroke: "#59edeb", "stroke-width": 4, opacity: .47 }, $("effects"));
+    const light = node("circle", { cx: 300, cy: 306, r: 8, fill: "#d5fffb", stroke: "#62fff0", "stroke-width": 3 }, $("effects"));
+    const marker = node("circle", { cx: x, cy: y, r: 12, fill: "none",
+      stroke: "#b5fff7", "stroke-width": 2, "stroke-dasharray": "3 4" }, $("effects"));
+    shots.push({ x, y, age: 0, duration: reduced ? .09 : .22, trail, light, marker });
+    audio?.tone(330, .1, { type: "triangle", vol: .075 });
+  }
+  const deckLane = (x) => x < 200 ? 0 : x > 400 ? 2 : 1;
+  function shield(lane) {
+    const x = [85, 300, 515][lane];
+    const target = drops.filter((d) => d.y > 15 && deckLane(d.x) === lane).sort((a,b) => b.y - a.y)[0];
+    activeUntil[lane] = performance.now() + 180;
+    fire(target?.x ?? x, target ? target.y + 34 : 170);
+  }
+  function finishLevel() {
+    for (const shot of shots) { shot.light.remove(); shot.trail.remove(); shot.marker.remove(); }
+    shots = [];
+    for (const ring of rings) ring.el.remove();
+    rings = [];
     for (const drop of drops.slice()) retire(drop);
-    if (stage === stages.length - 1) {
-      showOverlay("win");
-    } else {
+    hint.setAttribute("visibility", "hidden");
+    if (stage === stages.length - 1) showOverlay("win");
+    else {
       audio?.arp([523, 659, 784, 1047], .085, "square", .065);
-      stage++;
       showOverlay("next");
+      $("badge").textContent = stages[stage + 1].symbol;
     }
   }
   function frame(now) {
@@ -204,30 +209,63 @@
     if (mode === "play") {
       delay -= dt;
       if (delay <= 0) spawn();
-      for (const drop of drops.slice()) {
-        drop.age += dt;
-        const duration = stages[stage].seconds + Math.min(assisted, 3) * .7;
-        const fraction = Math.min(drop.age / duration, 1);
-        drop.y = 25 + fraction * 226;
-        const sway = stage === 2 && !reduced ? Math.sin(fraction * 8) * 24 : 0;
-        drop.element.setAttribute("transform", "translate(" + (xFor(drop.lane) + sway) + " " + drop.y + ")");
-        if (fraction === 1) {
-          retire(drop);
-          pulseEffect(drop.lane, 251, false);
-          assisted++;
+      const speed = Math.max(29, stages[stage].speed - Math.min(misses, 5) * 5);
+      for (const d of drops) {
+        d.age += dt; d.y += speed * dt;
+        d.x = lanes[d.lane] + (stage === 2 && !reduced ? Math.sin(d.age * 2.9) * 22 : 0);
+        d.element.setAttribute("transform", "translate(" + d.x + " " + d.y + ")");
+      }
+      shots = shots.filter((s) => {
+        s.age += dt;
+        const t = Math.min(1, s.age / s.duration);
+        const x = 300+(s.x-300)*t, y = 306+(s.y-306)*t;
+        s.light.setAttribute("cx", x); s.light.setAttribute("cy", y);
+        s.trail.setAttribute("x2", x); s.trail.setAttribute("y2", y);
+        if (t < 1) return true;
+        s.light.remove(); s.trail.remove(); s.marker.remove();
+        rings.push(ringAt(s.x, s.y, "#66ffe4", 55 + Math.min(misses, 4)*6, .86));
+        audio?.tone(590, .13, { type: "sine", vol: .085 });
+        return false;
+      });
+      rings = rings.filter((fx) => grow(fx, dt));
+      let changed = false;
+      for (const d of drops.slice()) {
+        if (rings.some((fx) => Math.hypot(fx.x-d.x, fx.y-d.y) <= (reduced ? fx.max : fx.radius) + 15)) {
+          retire(d);
+          effects.push(ringAt(d.x, d.y, "#ffe7a2", 34, .45));
+          audio?.arp([659, 988, 1318], .04, "triangle", .1);
+          caught++; changed = true;
+          if (caught >= stages[stage].goal) break;
+        } else if (d.y >= 266) {
+          retire(d);
+          misses++;
+          wardUntil[d.lane] = now + 470;
+          effects.push(ringAt(lanes[d.lane], 249, "#a67dff", 35, .48));
         }
       }
-      refreshControls(now);
+      hint.setAttribute("visibility", "hidden");
+      if (stage === 0 && caught === 0 && now - lastTap > 950 && drops.length) {
+        const d = drops[0], y = Math.min(241, d.y + 39);
+        hint.setAttribute("cx", d.x); hint.setAttribute("cy", y);
+        hint.setAttribute("visibility", "visible");
+      }
+      if (changed) pips();
+      if (caught >= stages[stage].goal) finishLevel();
+      else for (const button of controls) {
+        const lane = +button.dataset.lane;
+        button.classList.toggle("hint", drops.some((d) => deckLane(d.x) === lane));
+        button.classList.toggle("hit", now < activeUntil[lane]);
+      }
     }
-    effects = effects.filter((fx) => {
-      fx.t += dt;
-      if (fx.t > .38) { fx.group.remove(); return false; }
-      fx.group.setAttribute("opacity", Math.max(0, 1 - fx.t / .38));
-      if (!reduced) fx.ring.setAttribute("r", 14 + fx.t * (fx.success ? 146 : 55));
-      return true;
-    });
+    wards.forEach((ward, lane) => ward.classList.toggle("glow", now < wardUntil[lane]));
+    effects = effects.filter((fx) => grow(fx, dt));
     requestAnimationFrame(frame);
   }
+  $("screen").addEventListener("pointerdown", (e) => {
+    if (mode !== "play" || e.button !== 0) return;
+    const box = $("sky").getBoundingClientRect();
+    fire((e.clientX-box.left)*600/box.width, (e.clientY-box.top)*320/box.height);
+  });
   $("action").addEventListener("click", begin);
   controls.forEach((button) => button.addEventListener("click", () => shield(Number(button.dataset.lane))));
   document.addEventListener("keydown", (e) => {
