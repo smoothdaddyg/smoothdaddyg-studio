@@ -45,3 +45,13 @@ body.outpost {
   .bank button { height: 88px; }
   #action, .outpost .game-ui a { min-width: 88px; min-height: 88px; }
 }
+.screen { touch-action: none; cursor: crosshair; }
+.ward { fill: #60ffe8; fill-opacity: 0; stroke: #8afbe7; stroke-width: 3; stroke-opacity: 0; }
+.ward.glow { fill-opacity: .13; stroke-opacity: .9; }
+#action { min-width: 88px; min-height: 88px; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .deck { gap: clamp(8px, 3vw, 35px); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #action { min-height: 64px; }
+}
