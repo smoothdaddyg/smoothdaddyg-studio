@@ -45,7 +45,7 @@ const CATEGORIES = {
 };
 
 const GAMES = [
-  { id: "neon-outpost", title: "Neon Outpost", desc: "Tap glowing shields to catch falling stars and light your outpost through three cosmic waves.",
+  { id: "neon-outpost", title: "Neon Outpost", desc: "Tap the sky to stop falling comets and protect your outpost through three cosmic waves.",
     hue: 174, sprite: "gem", url: "games/neon-outpost/", category: "blast" },
   { id: "bigger", title: "Bigger!", desc: "Two big numbers — tap the bigger one! Or the smaller one, when the arrow says so!",
     hue: 55, sprite: "gem", url: "games/bigger/", category: "smart" },
