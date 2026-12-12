@@ -6,7 +6,7 @@ the PR merges and the deploy is verified live. One task per person at a time
 on shared files (`js/chiptune.js`, `js/main.js`, `js/games.js`, `AGENTS.md`).
 
 ## In progress
-- **Neon Outpost** (Kathy, game/neon-outpost): three-level touch arcade game; catalog registration in this feature branch.
+- **Neon Outpost rescue update** (Kathy, game/neon-outpost-rescue): game-local changes and only the Neon Outpost description in shared `js/games.js`.
 
 ## Done
 - Back button fix (Bob, 2026-12-01, verified live): Danny — "too small, looks like just a triangle, needs to look like a back button, all games." Bare ◀ glyph replaced with a wide pill: big cyan arrow + BACK label, still 84 tall. css/style.css + back link in all 29 games/*/index.html. Browser check on Blitz confirmed: ~175px wide pill, arrow + BACK legible, no overlap, tap goes to games list. Awaiting Danny's phone verdict (fresh-tab drill).
