@@ -3,9 +3,9 @@
   const $ = (id) => document.getElementById(id);
   const colors = ["#67efe4", "#fbc770", "#f4a5fb"];
   const stages = [
-    { goal: 5, flight: 4.2, gap: 1.18, max: 2, symbol: "✦" },
-    { goal: 8, flight: 3.65, gap: .78, max: 4, symbol: "✦✦" },
-    { goal: 12, flight: 3.0, gap: .47, max: 8, symbol: "✦✦✦" }
+    { goal: 7, flight: 4.2, gap: 1.18, max: 2, symbol: "✦" },
+    { goal: 16, flight: 3.12, gap: .53, max: 8, symbol: "✦✦" },
+    { goal: 30, flight: 2.32, gap: .31, max: 14, symbol: "✦✦✦" }
   ];
   const svgNS = "http://www.w3.org/2000/svg";
   const hint = $("tutorial");
@@ -68,6 +68,7 @@
     planet.setAttribute("rx", sunRx);
     planet.setAttribute("ry", sunRx * width / height * 320 / 600);
     props.forEach(moveProp);
+    $("victory").setAttribute("viewBox", `0 0 ${width} ${height}`);
   }
 
   function showOverlay(next) {
@@ -82,40 +83,57 @@
       celebrate();
     }
   }
+  const victoryWaves = [
+    [0,.23,.32,0], [0,.77,.32,2], [.26,.50,.17,1], [.53,.12,.61,1], [.53,.88,.61,0],
+    [1.05,.27,.20,2], [1.23,.74,.21,0], [1.52,.50,.10,1], [1.82,.21,.73,0], [1.82,.79,.73,2]
+  ];
   function celebrate() {
     const root = $("victory");
-    const sparks = [];
     root.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    for (const [x, y, color] of [[width*.21, height*.36, colors[0]], [width*.5, height*.24, colors[1]], [width*.79, height*.36, colors[2]]]) {
-      for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * 2 * Math.PI;
-        const speed = 80 + (i % 3) * 26;
-        const spark = node("circle", { r: i % 3 === 0 ? 4 : 2.5, fill: color }, root);
-        const vx = Math.cos(angle) * speed;
-        const vy = Math.sin(angle) * speed;
-        spark.setAttribute("cx", x + vx * .35);
-        spark.setAttribute("cy", y + vy * .35);
-        sparks.push({ spark, x, y, vx, vy });
-      }
-    }
-    victory = reduced ? null : { root, sparks, elapsed: 0 };
-    if (victory) advanceVictory(0);
-    audio?.arp([392, 494, 587, 784, 988, 1175, 1568], .105, "square", .11);
+    victory = { root, bursts: [], elapsed: 0, next: 0 };
+    advanceVictory(0);
+    audio?.arp([392, 494, 587, 784, 587, 784, 988, 1175, 1568], .12, "square", .09);
+    audio?.arp([196, 196, 294, 392, 294, 392, 494, 587, 784], .12, "triangle", .13);
   }
   function advanceVictory(dt) {
-    const { root, sparks } = victory;
+    const { root, bursts } = victory;
     const t = victory.elapsed += dt;
-    if (t >= 1.1) {
+    if (!reduced && t >= 3.5) {
       root.replaceChildren();
-      root.removeAttribute("opacity");
       victory = null;
       return;
     }
-    root.setAttribute("opacity", Math.min(1, (1.1 - t) * 2));
-    for (const { spark, x, y, vx, vy } of sparks) {
-      spark.setAttribute("cx", x + vx * t);
-      spark.setAttribute("cy", y + vy * t + 52 * t * t);
+    while (victory.next < victoryWaves.length && (reduced || victoryWaves[victory.next][0] <= t)) {
+      const [at, x, y, palette] = victoryWaves[victory.next++];
+      const group = node("g", {}, root);
+      const ring = node("circle", { fill: "none", stroke: colors[palette], "stroke-width": 2 }, group);
+      const particles = [];
+      const count = reduced ? 10 : 23;
+      for (let i = 0; i < count; i++) {
+        const angle = i / count * 2 * Math.PI + at;
+        const speed = 66 + i % 5 * 28;
+        const spark = node(i % 4 === 0 ? "rect" : "circle", i % 4 === 0 ?
+          { width: 7, height: 7, fill: "#fff6bc" } :
+          { r: 2 + i % 3, fill: colors[(palette + (i % 4 === 1 ? 1 : 0)) % colors.length] }, group);
+        particles.push({ spark, square: i % 4 === 0, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed });
+      }
+      bursts.push({ group, ring, x, y, at, particles });
+      if (!reduced && at > 0) audio?.noise(.16, { vol: .081, freq: 1400, slideTo: 480 });
     }
+    for (const { group, ring, x, y, at, particles } of bursts) {
+      const age = reduced ? .35 : Math.max(0, t - at);
+      group.setAttribute("opacity", clamp((1.47 - age) * 1.65, 0, 1));
+      ring.setAttribute("cx", x*width);
+      ring.setAttribute("cy", y*height);
+      ring.setAttribute("r", 5 + 108 * Math.min(age, 1));
+      for (const { spark, square, vx, vy } of particles) {
+        const px = x*width + vx * age, py = y*height + vy * age + 51 * age * age;
+        spark.setAttribute(square ? "x" : "cx", px);
+        spark.setAttribute(square ? "y" : "cy", py);
+        if (square) spark.setAttribute("transform", `rotate(${age*160} ${px} ${py})`);
+      }
+    }
+    if (reduced) victory = null;
   }
   function pips() {
     const root = $("progress");
@@ -165,46 +183,72 @@
 
   function comet(x, y, vx, kind) {
     const element = node("g", { class: "comet", "data-kind": kind }, $("drops"));
-    const color = { split: "#ff94ee", turn: "#77eaff", shard: "#ffc4fd", straight: ["#ffbd84", "#ffe298", "#ff9d82"][stage] }[kind];
-    node("path", { d: "M-9 -2-5-20 1-39 6-20 10-3Z", fill: color, opacity: .49 }, element);
-    node("path", { d: "M0-14 6-8 13-6 10 3 8 11-2 13-11 8-14-2-7-8Z",
-      fill: color, stroke: "#fff5cf", "stroke-width": 2 }, element);
-    node("path", { d: kind === "split" ? "M1-12-4-3 3 0-2 10" : kind === "turn" ? "M-5-4 0 1 5-4" : "M-5 0h3",
-      fill: "none", stroke: "#963b76", "stroke-width": 2.5, "stroke-linecap": "round" }, element);
+    const color = { split: "#ff94ee", turn: "#77eaff", shard: "#ffc4fd", rock: "#ff715b", piano: "#af86fb", straight: ["#ffbd84", "#ffe298", "#ff9d82"][stage] }[kind];
+    if (kind === "piano") {
+      node("path", { d: "M-20-6-11-32M11-10 17-38M-1-12 3-47", fill: "none",
+        stroke: "#ddb7ff", "stroke-width": 3, opacity: .56 }, element);
+      node("path", { d: "M-25-10h13v-8h19c12 0 22 7 22 17v10H-25ZM-20 9v10m43-10v10",
+        fill: "#47245e", stroke: "#f7cbff", "stroke-width": 3, "stroke-linejoin": "round" }, element);
+      node("rect", { x: -21, y: 0, width: 34, height: 8, fill: "#ffedcf" }, element);
+      node("path", { d: "M-15 0v6m6-6v6m6-6v6m6-6v6m6-6v6", stroke: "#47245e", "stroke-width": 2 }, element);
+    } else if (kind === "rock") {
+      node("path", { d: "M-24 0-14-32-20-76 0-52 8-89 13-39 27 1Z", fill: "#ff714b", opacity: .56 }, element);
+      node("path", { d: "M-25-6-14-23 7-26 25-15 29 2 18 23-5 28-25 15-31 4Z",
+        fill: "#7a3450", stroke: "#ffd185", "stroke-width": 3 }, element);
+      node("path", { d: "M-14-23-3-5-11 7 4 16-5 28M25-15 11-13 3 0-3-5M4 16l13-2 12-12",
+        fill: "none", stroke: "#ff8969", "stroke-width": 3, "stroke-linejoin": "round" }, element);
+    } else {
+      node("path", { d: "M-9 -2-5-20 1-39 6-20 10-3Z", fill: color, opacity: .49 }, element);
+      node("path", { d: "M0-14 6-8 13-6 10 3 8 11-2 13-11 8-14-2-7-8Z",
+        fill: color, stroke: "#fff5cf", "stroke-width": 2 }, element);
+      node("path", { d: kind === "split" ? "M1-12-4-3 3 0-2 10" : kind === "turn" ? "M-5-4 0 1 5-4" : "M-5 0h3",
+        fill: "none", stroke: "#963b76", "stroke-width": 2.5, "stroke-linecap": "round" }, element);
+    }
     const d = { x, y, vx, kind, element, changed: false };
     drops.push(d);
     drawComet(d);
     return d;
   }
+  const isSurprise = (d) => d.kind === "piano" || d.kind === "rock";
+  const fallRate = (d) => ({ shard: 1.10, piano: 1.65, rock: 3.8 }[d.kind] || 1);
   function drawComet(d) {
-    const angle = Math.atan2(-d.vx, Math.max(1, groundY / stages[stage].flight)) * 180 / Math.PI;
+    const angle = Math.atan2(-d.vx, Math.max(1, groundY / stages[stage].flight * fallRate(d))) * 180 / Math.PI;
     const size = d.kind === "shard" ? .67 : 1;
     d.element.setAttribute("transform", `translate(${d.x} ${d.y}) rotate(${angle}) scale(${size})`);
   }
   function spawn() {
     const setup = stages[stage];
-    // Reserve one slot for a split, even when the sky is busy.
-    const reserved = drops.filter((d) => d.kind === "split" && !d.changed).length;
-    if (drops.length + reserved >= setup.max) return;
+    // Count reserved shard slots before spawning so the busy waves still render smoothly.
+    const extra = stage === 2 ? 2 : 1;
+    const reserved = drops.filter((d) => d.kind === "split").length * extra;
+    const occupied = drops.length + reserved;
+    if (occupied >= setup.max) return;
     const serial = order++;
-    const pattern = stage === 2 ? ["split", "turn", "straight", "turn", "split", "straight"] :
-      stage === 1 ? ["split", "straight", "turn", "straight"] : ["straight"];
+    const pattern = stage === 2 ? ["split", "turn", "split", "straight", "turn", "split", "straight"] :
+      stage === 1 ? ["split", "turn", "straight", "split", "turn", "split", "straight"] : ["straight"];
     let kind = pattern[serial % pattern.length];
-    if (kind === "split" && drops.length + reserved + 2 > setup.max) kind = "turn";
+    if (stage === 1 && serial % 11 === 4) kind = "piano";
+    if (stage === 2 && serial % 9 === 4) kind = "rock";
+    else if (stage === 2 && serial % 17 === 8) kind = "piano";
+    if (kind === "split" && occupied + 1 + extra > setup.max) kind = "turn";
     const offset = [.23, .76, .43, .88, .12, .62, .31, .53][serial % 8];
     const drift = [-.15, .26, -.30, .24, .19, -.22, .31, -.12][serial % 8] * (stage === 2 ? 1.22 : 1);
     const x = width * offset;
     let vx = width * drift / setup.flight;
     // Occasional straight comets cross a prop's lane, while the others make a wider shower.
-    if (kind === "straight" && (serial % 3 === 0 || stage === 2)) {
+    if (kind === "piano" || kind === "rock" ||
+        (kind === "straight" && (serial % 3 === 0 || stage === 2))) {
       const prop = props[(serial + stage) % props.length];
       const circuit = width + 72;
-      const travelTime = setup.flight / (1 - Math.min(misses, 5) * .041);
+      const flight = setup.flight / fallRate({ kind });
+      const travelTime = flight / (1 - Math.min(misses, 5) * .041);
       const projected = prop.x + prop.speed * (reduced ? .65 : 1) * travelTime;
       const landing = clamp((((projected + 36) % circuit) + circuit) % circuit - 36, 15, width - 15);
-      vx = (landing - x) / setup.flight;
+      vx = (landing - x) / flight;
     }
     comet(x, 30, vx, kind);
+    if (kind === "piano") audio?.arp([784, 587, 392, 196], .085, "triangle", .11);
+    if (kind === "rock") audio?.tone(178, .29, { type: "triangle", vol: .16, slideTo: 55 });
     delay = setup.gap;
   }
   function retire(drop) {
@@ -212,13 +256,16 @@
     drops = drops.filter((d) => d !== drop);
   }
   function evolve(d) {
-    if (d.changed || d.y < groundY * (d.kind === "split" ? .39 : .48)) return;
+    if (d.kind !== "split" && d.kind !== "turn") return;
+    const threshold = d.kind === "split" ? (stage === 2 ? .16 : .20) : .40;
+    if (d.changed || d.y < Math.min(groundY - 24, Math.max(48, groundY * threshold))) return;
     d.changed = true;
     if (d.kind === "split") {
       retire(d);
       const drift = width / stages[stage].flight * .37;
       comet(d.x - 7, d.y + 5, -drift, "shard");
       comet(d.x + 7, d.y + 5, drift, "shard");
+      if (stage === 2) comet(d.x, d.y + 13, d.vx * .38, "shard");
       fireworks(d.x, d.y, false);
       audio?.tone(720, .11, { type: "triangle", vol: .065, slideTo: 270 });
     } else if (d.kind === "turn") {
@@ -269,14 +316,23 @@
   function impact(d, now) {
     retire(d);
     misses++;
-    const nearby = props.filter((p) => p.respawn <= 0 && Math.abs(p.x - d.x) < 35)
+    const surprise = isSurprise(d);
+    const reach = d.kind === "rock" ? 85 : surprise ? 53 : 35;
+    const nearby = props.filter((p) => p.respawn <= 0 && Math.abs(p.x - d.x) < reach)
       .sort((a,b) => Math.abs(a.x - d.x) - Math.abs(b.x - d.x));
     const prop = nearby[0];
-    fireworks(prop?.x ?? d.x, groundY, Boolean(prop));
-    if (!prop) return;
+    fireworks(prop?.x ?? d.x, groundY, Boolean(prop) || surprise);
+    if (surprise && !reduced) fireworks(d.x, groundY - 35, true);
+    if (!prop && !surprise) return;
     // Props leave the field temporarily; wave progress never resets.
-    prop.el.classList.add("is-hidden");
-    prop.respawn = 2.65;
+    for (const hit of nearby.slice(0, d.kind === "rock" ? 2 : 1)) {
+      hit.el.classList.add("is-hidden");
+      hit.respawn = 2.65;
+    }
+    if (d.kind === "piano") {
+      audio?.tone(147, .37, { type: "square", vol: .10, slideTo: 55 });
+      audio?.tone(208, .26, { type: "triangle", vol: .12, slideTo: 88 });
+    }
     if (now - lastBoom > 190) {
       lastBoom = now;
       audio?.noise(.43, { vol: .22, freq: 1800, slideTo: 190 });
@@ -333,7 +389,7 @@
         d.x += d.vx * slow * dt;
         if ((d.x < 12 && d.vx < 0) || (d.x > width - 12 && d.vx > 0)) d.vx *= -1;
         d.x = clamp(d.x, 12, width - 12);
-        d.y += speed * (d.kind === "shard" ? 1.06 : 1) * dt;
+        d.y += speed * fallRate(d) * dt;
         drawComet(d);
       }
       shots = shots.filter((s) => {
@@ -352,7 +408,7 @@
       let changed = false;
       for (const d of drops.slice()) {
         if (rings.some((fx) => fx.friendly && Math.hypot(fx.x-d.x, fx.y-d.y) <= fx.radius + 11)) {
-          retire(d); fireworks(d.x, d.y, false);
+          retire(d); fireworks(d.x, d.y, isSurprise(d));
           audio?.arp([659, 988, 1318], .04, "triangle", .1);
           caught++; changed = true;
           if (caught >= stages[stage].goal) break;
