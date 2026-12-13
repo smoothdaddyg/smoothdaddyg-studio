@@ -34,8 +34,8 @@ body.outpost {
 #overlay .badge, #overlay #action { position: relative; }
 .badge { color: #fbc770; font: 900 clamp(29px, 9vmin, 68px)/1 ui-monospace,monospace; letter-spacing: .1em; text-shadow: 0 0 18px #fbc77099; }
 #action { min-width: 88px; min-height: 88px; border: 2px solid #cafffc; border-radius: 12px; background: #67efe4; box-shadow: 0 4px 0 #207a81; color: #091326; font: 900 31px/1 system-ui; cursor: pointer; }
-#progress { position: absolute; z-index: 2; pointer-events: none; inset: auto 0 max(9px, env(safe-area-inset-bottom)); min-height: 12px; display: flex; justify-content: center; gap: 6px; align-items: center; }
-#progress span { width: 11px; height: 7px; border-radius: 2px; border: 1px solid #a5aad1; background: #1d2347; }
+#progress { position: absolute; z-index: 2; pointer-events: none; inset: auto 0 max(9px, env(safe-area-inset-bottom)); min-height: 12px; display: flex; justify-content: center; gap: clamp(3px, 1vw, 6px); padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); align-items: center; }
+#progress span { width: 11px; min-width: 0; height: 7px; border-radius: 2px; border: 1px solid #a5aad1; background: #1d2347; }
 #progress .filled { background: #fbc770; border-color: #fff0bc; box-shadow: 0 0 8px #fbc78080; }
 @media (max-width: 359px) { .wave small { display: none; } .hud { left: calc(max(8px, env(safe-area-inset-left)) + 108px); } }
 @media (min-width: 700px) and (min-height: 600px) {
