@@ -11,8 +11,8 @@
   <meta property="og:description" content="Protect your outpost from falling comets through three cosmic waves.">
   <meta property="og:url" content="https://smoothdaddyg.com/games/neon-outpost/">
   <meta property="og:image" content="https://smoothdaddyg.com/games/neon-outpost/cover.webp">
-  <link rel="stylesheet" href="../../css/style.css?v=202612122300">
-  <link rel="stylesheet" href="game.css?v=202612122300">
+  <link rel="stylesheet" href="../../css/style.css?v=202612131930">
+  <link rel="stylesheet" href="game.css?v=202612131930">
 </head>
 <body class="outpost">
   <header class="game-ui">
@@ -22,6 +22,7 @@
     <div class="hud">
       <h1>NEON OUTPOST</h1>
       <div class="wave" aria-live="polite"><small>LEVEL</small> <span id="level">1</span><span class="of"> / 3</span></div>
+      <div class="score" role="status"><span aria-hidden="true">★</span> <span id="points">0</span><span class="score-label"> points</span></div>
     </div>
     <div class="screen" id="screen" data-theme="1" tabindex="0" aria-label="Playfield. Tap where you want a burst. Keyboard: press Space or Enter.">
       <svg id="sky" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
@@ -83,10 +84,10 @@
         <button id="action" aria-label="Play game">▶</button>
       </div>
     </div>
-    <div id="progress" role="progressbar" aria-label="Comets stopped this level" aria-valuemin="0" aria-valuenow="0" aria-valuemax="7"></div>
+    <div id="progress" role="progressbar" aria-label="Safe crossings this level" aria-valuemin="0" aria-valuenow="0" aria-valuemax="8"></div>
   </main>
-  <script src="../../js/chiptune.js?v=202612122300" defer></script>
-  <script src="../../js/plays.js?v=202612122300" defer></script>
-  <script src="game.js?v=202612122300" defer></script>
+  <script src="../../js/chiptune.js?v=202612131930" defer></script>
+  <script src="../../js/plays.js?v=202612131930" defer></script>
+  <script src="game.js?v=202612131930" defer></script>
 </body>
 </html>

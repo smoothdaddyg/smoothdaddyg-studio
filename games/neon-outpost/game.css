@@ -21,6 +21,10 @@ body.outpost {
 }
 .hud h1 { font: inherit; margin: 0; color: #a0f7ee; }
 .wave { white-space: nowrap; color: #fbc770; }
+.score { color: #8ff8e8; white-space: nowrap; }
+.score-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.point-tag { fill: #baffed; stroke: #111734; stroke-width: 3px; paint-order: stroke; font: 900 22px ui-monospace, monospace; pointer-events: none; }
+@media (max-width: 440px) { .hud h1 { font-size: .77em; } }
 .wave small,.of { font-size: .60em; color: #dfe6ff; }
 .screen { overflow: hidden; touch-action: none; cursor: crosshair; background: #090c27; }
 .screen:focus-visible { outline: 3px solid #67efe4; outline-offset: -3px; }
