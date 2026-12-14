@@ -3,14 +3,14 @@
   const $ = (id) => document.getElementById(id);
   const colors = ["#67efe4", "#fbc770", "#f4a5fb"];
   const stages = [
-    { goal: 7, flight: 4.2, gap: 1.18, max: 2, symbol: "✦" },
-    { goal: 16, flight: 3.12, gap: .53, max: 8, symbol: "✦✦" },
-    { goal: 30, flight: 2.32, gap: .31, max: 14, symbol: "✦✦✦" }
+    { goal: 8, flight: 4.2, gap: 1.18, max: 2, symbol: "✦" },
+    { goal: 12, flight: 3.12, gap: .53, max: 8, symbol: "✦✦" },
+    { goal: 16, flight: 2.32, gap: .42, max: 12, symbol: "✦✦✦" }
   ];
   const svgNS = "http://www.w3.org/2000/svg";
   const hint = $("tutorial");
   const props = [...$("ground").children].map((el, i) => ({
-    el, start: [.13, .38, .61, .78][i], speed: [40, -16, 108, 165][i], x: 0, respawn: 0
+    el, start: [.13, .38, .61, .78][i], pace: [.063, -.032, .145, .20][i], travel: 0, x: 0, respawn: 0
   }));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const audio = typeof makeAudio === "function" ? makeAudio() : null;
@@ -22,8 +22,9 @@
     bassVol: .2, leadVol: .055, harmonyVol: .025, kickVol: .07, snareVol: .021, hatVol: .009,
     kicks: [0,7,8,16,23,24], snares: [4,12,20,28]
   });
-  let mode = "start", stage = 0, caught = 0, order = 0, delay = 0, previous = null;
+  let mode = "start", stage = 0, saved = 0, score = 0, taught = false, order = 0, delay = 0, previous = null;
   let drops = [], shots = [], rings = [], sparks = [], misses = 0;
+  let pointTags = [], drySpell = 0;
   let victory = null, lastTap = -Infinity, lastBoom = -Infinity;
   let width = 600, height = 320, groundY = 277, bottomInset = 0;
   const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
@@ -41,8 +42,13 @@
       node("rect", { x, y, width: i % 9 === 0 ? 3 : 1.4, height: i % 9 === 0 ? 3 : 1.4, fill: i % 3 === 0 ? "#b8a2e9" : "#dce7ff", opacity: .25 + (i % 5) * .12 }, $("stars"));
     }
   }
+  const propEdge = 36;
+  const propX = (prop, travel = prop.travel) =>
+    prop.pace > 0 ? -propEdge + travel * (width + 2 * propEdge) :
+      width + propEdge - travel * (width + 2 * propEdge);
   function moveProp(prop) {
-    const face = prop.speed > 0 ? 1 : -1;
+    const face = prop.pace > 0 ? 1 : -1;
+    prop.x = mode === "start" ? width * prop.start : propX(prop);
     const offset = prop.el.dataset.prop === "plane" ? -8 : 0;
     prop.el.setAttribute("transform", `translate(${prop.x} ${groundY + offset}) scale(${face} 1)`);
   }
@@ -54,7 +60,7 @@
       d.x *= sx; d.y *= sy; d.vx *= sx;
       drawComet(d);
     }
-    for (const prop of props) prop.x = (mode === "start") ? box.width * prop.start : prop.x * sx;
+    for (const tag of pointTags) { tag.x *= sx; tag.y *= sy; }
     for (const shot of shots) { shot.x *= sx; shot.y *= sy; shot.marker.setAttribute("cx", shot.x); shot.marker.setAttribute("cy", shot.y); }
     for (const fx of rings) { fx.x *= sx; fx.y *= sy; fx.el.setAttribute("cx", fx.x); fx.el.setAttribute("cy", fx.y); }
     width = box.width; height = box.height;
@@ -136,13 +142,14 @@
     if (reduced) victory = null;
   }
   function pips() {
+    $("points").textContent = score;
     const root = $("progress");
     const goal = stages[stage].goal;
     root.setAttribute("aria-valuemax", goal);
-    root.setAttribute("aria-valuenow", caught);
+    root.setAttribute("aria-valuenow", saved);
     root.replaceChildren(...Array.from({ length: goal }, (_, i) => {
       const dot = document.createElement("span");
-      if (i < caught) dot.className = "filled";
+      if (i < saved) dot.className = "filled";
       return dot;
     }));
   }
@@ -150,13 +157,13 @@
     victory = null;
     $("victory").replaceChildren();
     $("victory").removeAttribute("opacity");
-    drops = []; shots = []; rings = []; sparks = [];
+    drops = []; shots = []; rings = []; sparks = []; pointTags = [];
     hint.setAttribute("visibility", "hidden");
     $("drops").replaceChildren();
     $("effects").replaceChildren();
     for (const prop of props) {
       prop.respawn = 0;
-      prop.x = width * prop.start;
+      prop.travel = 0;
       prop.el.classList.remove("is-hidden");
       moveProp(prop);
     }
@@ -165,17 +172,18 @@
     if (mode === "play") return;
     if (mode === "next") stage++;
     else {
-      stage = 0;
+      stage = 0; score = 0;
       window.SDGplays?.played("neon-outpost");
     }
     audio?.unlock();
     music?.start();
+    mode = "play";
     resetField();
-    caught = 0; order = 0; misses = 0; lastTap = -Infinity;
+    taught = false; drySpell = 0;
+    saved = 0; order = 0; misses = 0; lastTap = -Infinity;
     $("level").textContent = stage + 1;
     $("screen").dataset.theme = stage + 1;
     pips();
-    mode = "play";
     $("overlay").hidden = true;
     if (event.detail === 0) $("screen").focus({ preventScroll: true });
     spawn();
@@ -224,8 +232,8 @@
     const occupied = drops.length + reserved;
     if (occupied >= setup.max) return;
     const serial = order++;
-    const pattern = stage === 2 ? ["split", "turn", "split", "straight", "turn", "split", "straight"] :
-      stage === 1 ? ["split", "turn", "straight", "split", "turn", "split", "straight"] : ["straight"];
+    const pattern = stage === 2 ? ["split", "split", "turn", "split", "straight", "split", "turn", "split"] :
+      stage === 1 ? ["split", "straight", "split", "turn", "split", "split", "turn", "straight"] : ["straight", "straight", "split", "straight"];
     let kind = pattern[serial % pattern.length];
     if (stage === 1 && serial % 11 === 4) kind = "piano";
     if (stage === 2 && serial % 9 === 4) kind = "rock";
@@ -239,17 +247,18 @@
     if (kind === "piano" || kind === "rock" ||
         (kind === "straight" && (serial % 3 === 0 || stage === 2))) {
       const prop = props[(serial + stage) % props.length];
-      const circuit = width + 72;
       const flight = setup.flight / fallRate({ kind });
       const travelTime = flight / (1 - Math.min(misses, 5) * .041);
-      const projected = prop.x + prop.speed * (reduced ? .65 : 1) * travelTime;
-      const landing = clamp((((projected + 36) % circuit) + circuit) % circuit - 36, 15, width - 15);
+      const projected = (prop.travel + Math.abs(prop.pace) * travelTime) % 1;
+      const landing = clamp(propX(prop, projected), 15, width - 15);
       vx = (landing - x) / flight;
     }
     comet(x, 30, vx, kind);
     if (kind === "piano") audio?.arp([784, 587, 392, 196], .085, "triangle", .11);
     if (kind === "rock") audio?.tone(178, .29, { type: "triangle", vol: .16, slideTo: 55 });
-    delay = setup.gap;
+    // Room to recover if several tries go by without a safe crossing.
+    const breathingRoom = stage > 0 ? Math.min(1.22, Math.max(0, drySpell - 5) * .14) : 0;
+    delay = setup.gap + breathingRoom + (stage === 2 ? Math.min(misses, 14) * .021 : 0);
   }
   function retire(drop) {
     drop.element.remove();
@@ -257,8 +266,8 @@
   }
   function evolve(d) {
     if (d.kind !== "split" && d.kind !== "turn") return;
-    const threshold = d.kind === "split" ? (stage === 2 ? .16 : .20) : .40;
-    if (d.changed || d.y < Math.min(groundY - 24, Math.max(48, groundY * threshold))) return;
+    const threshold = d.kind === "split" ? (stage === 2 ? .09 : stage === 1 ? .12 : .19) : .40;
+    if (d.changed || d.y < Math.min(groundY - 24, Math.max(42, groundY * threshold))) return;
     d.changed = true;
     if (d.kind === "split") {
       retire(d);
@@ -318,7 +327,7 @@
     misses++;
     const surprise = isSurprise(d);
     const reach = d.kind === "rock" ? 85 : surprise ? 53 : 35;
-    const nearby = props.filter((p) => p.respawn <= 0 && Math.abs(p.x - d.x) < reach)
+    const nearby = props.filter((p) => p.respawn <= 0 && p.x >= -10 && p.x <= width + 10 && Math.abs(p.x - d.x) < reach)
       .sort((a,b) => Math.abs(a.x - d.x) - Math.abs(b.x - d.x));
     const prop = nearby[0];
     fireworks(prop?.x ?? d.x, groundY, Boolean(prop) || surprise);
@@ -328,6 +337,7 @@
     for (const hit of nearby.slice(0, d.kind === "rock" ? 2 : 1)) {
       hit.el.classList.add("is-hidden");
       hit.respawn = 2.65;
+      hit.travel = 0;
     }
     if (d.kind === "piano") {
       audio?.tone(147, .37, { type: "square", vol: .10, slideTo: 55 });
@@ -368,19 +378,38 @@
       $("badge").textContent = stages[stage + 1].symbol;
     }
   }
+  function pointTag(x) {
+    const y = groundY - 35;
+    const el = node("text", { x, y, class: "point-tag", "text-anchor": "middle" }, $("effects"));
+    el.textContent = "+1";
+    pointTags.push({ el, x, y, age: 0 });
+  }
+  function updatePointTags(dt) {
+    pointTags = pointTags.filter((tag) => {
+      tag.age += dt;
+      if (tag.age >= .82) { tag.el.remove(); return false; }
+      tag.el.setAttribute("x", tag.x);
+      tag.el.setAttribute("y", tag.y - (reduced ? 0 : tag.age * 38));
+      tag.el.setAttribute("opacity", Math.min(1, (.82 - tag.age) * 4));
+      return true;
+    });
+  }
   function frame(now) {
     const dt = previous === null ? 0 : Math.min((now - previous) / 1000, .05);
     previous = now;
     music?.tick(dt);
     if (victory) advanceVictory(dt);
     if (mode === "play") {
+      drySpell += dt;
       delay -= dt;
       if (delay <= 0) spawn();
       for (const prop of props) {
-        prop.x += prop.speed * dt * (reduced ? .65 : 1);
-        if (prop.x < -36) prop.x = width + 36;
-        if (prop.x > width + 36) prop.x = -36;
-        if (prop.respawn > 0 && (prop.respawn -= dt) <= 0) prop.el.classList.remove("is-hidden");
+        if (prop.respawn > 0) {
+          prop.respawn = Math.max(0, prop.respawn - dt);
+          if (prop.respawn > 0) continue;
+          prop.el.classList.remove("is-hidden");
+        }
+        prop.travel += Math.abs(prop.pace) * dt;
         moveProp(prop);
       }
       const slow = 1 - Math.min(misses, 5) * .041;
@@ -405,28 +434,41 @@
         audio?.tone(590, .13, { type: "sine", vol: .085 });
         return false;
       });
-      let changed = false;
       for (const d of drops.slice()) {
         if (rings.some((fx) => fx.friendly && Math.hypot(fx.x-d.x, fx.y-d.y) <= fx.radius + 11)) {
           retire(d); fireworks(d.x, d.y, isSurprise(d));
           audio?.arp([659, 988, 1318], .04, "triangle", .1);
-          caught++; changed = true;
-          if (caught >= stages[stage].goal) break;
+          taught = true;
         } else if (d.y >= groundY - 5) impact(d, now);
         else evolve(d);
       }
       hint.setAttribute("visibility", "hidden");
-      if (stage === 0 && caught === 0 && now - lastTap > 950 && drops.length) {
+      if (stage === 0 && !taught && now - lastTap > 950 && drops.length) {
         const d = drops[0];
         hint.setAttribute("cx", clamp(d.x + d.vx * .22, 13, width - 13));
         hint.setAttribute("cy", Math.min(groundY - 18, d.y + speed * .42 + 13));
         hint.setAttribute("visibility", "visible");
       }
-      if (changed) pips();
-      if (caught >= stages[stage].goal) finishLevel();
+      let crossed = 0;
+      for (const prop of props) {
+        if (prop.respawn > 0 || prop.travel < 1) continue;
+        prop.travel -= 1;
+        moveProp(prop);
+        score++;
+        crossed++;
+        pointTag(prop.pace > 0 ? width - 32 : 32);
+      }
+      if (crossed) {
+        drySpell = 0;
+        saved = Math.min(stages[stage].goal, saved + crossed);
+        pips();
+        audio?.arp([523, 784, 1047], .055, "triangle", .12);
+      }
+      if (saved >= stages[stage].goal) finishLevel();
     }
     rings = rings.filter((fx) => grow(fx, dt));
     updateSparks(dt);
+    updatePointTags(dt);
     requestAnimationFrame(frame);
   }
   $("screen").addEventListener("pointerdown", (e) => {
