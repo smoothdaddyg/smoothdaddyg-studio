@@ -45,6 +45,8 @@ const CATEGORIES = {
 };
 
 const GAMES = [
+  { id: "paperboy", title: "Paperboy", desc: "Ride the route and toss papers into glowing targets, from porches to passing cars.",
+    hue: 166, sprite: "gem", url: "games/paperboy/", category: "blast" },
   { id: "neon-outpost", title: "Neon Outpost", desc: "Tap the sky to stop falling comets and protect your outpost through three cosmic waves.",
     hue: 174, sprite: "gem", url: "games/neon-outpost/", category: "blast" },
   { id: "bigger", title: "Bigger!", desc: "Two big numbers — tap the bigger one! Or the smaller one, when the arrow says so!",
