@@ -6,6 +6,7 @@ the PR merges and the deploy is verified live. One task per person at a time
 on shared files (`js/chiptune.js`, `js/main.js`, `js/games.js`, `AGENTS.md`).
 
 ## In progress
+- **Paperboy** (Kathy, game/paperboy): new arcade game; shared catalog entry in `js/games.js`.
 - **Neon Outpost rescue update** (Kathy, game/neon-outpost-rescue): game-local changes and only the Neon Outpost description in shared `js/games.js`.
 
 ## Done
