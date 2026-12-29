@@ -6,10 +6,11 @@ the PR merges and the deploy is verified live. One task per person at a time
 on shared files (`js/chiptune.js`, `js/main.js`, `js/games.js`, `AGENTS.md`).
 
 ## In progress
-- **Paperboy** (Kathy, game/paperboy): new arcade game; shared catalog entry in `js/games.js`.
-- **Neon Outpost rescue update** (Kathy, game/neon-outpost-rescue): game-local changes and only the Neon Outpost description in shared `js/games.js`.
+- **Double Catch** (Kathy, game/double-catch): transfer tested arcade game to production with a new catalog entry in js/games.js.
 
 ## Done
+- **Paperboy** (Kathy, game/paperboy): PR #6 merged and verified live December 18, 2026.
+- **Neon Outpost rescue update** (Kathy, game/neon-outpost-rescue): superseded by subsequent verified live releases.
 - Back button fix (Bob, 2026-12-01, verified live): Danny — "too small, looks like just a triangle, needs to look like a back button, all games." Bare ◀ glyph replaced with a wide pill: big cyan arrow + BACK label, still 84 tall. css/style.css + back link in all 29 games/*/index.html. Browser check on Blitz confirmed: ~175px wide pill, arrow + BACK legible, no overlap, tap goes to games list. Awaiting Danny's phone verdict (fresh-tab drill).
 
 ## Up next
