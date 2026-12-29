@@ -45,6 +45,8 @@ const CATEGORIES = {
 };
 
 const GAMES = [
+  { id: "double-catch", title: "Double Catch", desc: "Catch two rockets per level! Hold the thruster, steer into the tower, and time your catch.",
+    hue: 190, sprite: "gem", url: "games/double-catch/", category: "blast" },
   { id: "paperboy", title: "Paperboy", desc: "Ride the route and toss papers into glowing targets, from porches to passing cars.",
     hue: 166, sprite: "gem", url: "games/paperboy/", category: "blast" },
   { id: "neon-outpost", title: "Neon Outpost", desc: "Tap the sky to stop falling comets and protect your outpost through three cosmic waves.",
